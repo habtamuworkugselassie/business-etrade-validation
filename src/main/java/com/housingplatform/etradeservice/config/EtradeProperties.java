@@ -54,8 +54,8 @@ public class EtradeProperties {
   /**
    * etrade.gov.et serves its leaf certificate without the GlobalSign intermediate, so a stock JDK
    * trust store cannot validate the chain. When true, the bundled intermediate (see {@code
-   * classpath:etrade/trusted-intermediates.pem}) is added to the trusted certificates
-   * for this client only. Set false if the server starts sending a complete chain.
+   * classpath:etrade/trusted-intermediates.pem}) is added to the trusted certificates for this
+   * client only. Set false if the server starts sending a complete chain.
    */
   private boolean trustBundledIntermediate = true;
 

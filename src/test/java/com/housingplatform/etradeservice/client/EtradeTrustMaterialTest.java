@@ -13,9 +13,9 @@ import org.springframework.core.io.DefaultResourceLoader;
 class EtradeTrustMaterialTest {
 
   /**
-   * The portal does not send the certificate that signed its own, so every intermediate it has
-   * used must be here. It moved from R3 to R46 on 2026-12-02 and every lookup failed until the
-   * new one was added: keep the old ones, add the new.
+   * The portal does not send the certificate that signed its own, so every intermediate it has used
+   * must be here. It moved from R3 to R46 on 2026-12-02 and every lookup failed until the new one
+   * was added: keep the old ones, add the new.
    */
   @Test
   void bundledIntermediatesAreTheGlobalSignCasThatSignEtradeGovEt() throws Exception {
