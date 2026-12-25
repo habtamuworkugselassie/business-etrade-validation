@@ -45,7 +45,7 @@ etrade:
   # etrade.gov.et omits its GlobalSign intermediate from the TLS handshake; the bundled copy makes
   # the chain verifiable. Turn off if the server starts sending a complete chain.
   trust-bundled-intermediate: ${ETRADE_TRUST_BUNDLED_INTERMEDIATE:true}
-  intermediate-certificate: ${ETRADE_INTERMEDIATE_CERTIFICATE:classpath:etrade/globalsign-gcc-r3-ev-tls-ca-2025.pem}
+  intermediate-certificate: ${ETRADE_INTERMEDIATE_CERTIFICATE:classpath:etrade/trusted-intermediates.pem}
 
 logging:
   level:
