@@ -47,6 +47,12 @@ public class EtradeProperties {
    */
   private String language = "en";
 
+  /**
+   * How many licences of one trader are asked for at once. eTrade answers each licence on its own
+   * address; a trader may hold many.
+   */
+  private int licenceLookups = 4;
+
   private Duration connectTimeout = Duration.ofSeconds(10);
 
   private Duration readTimeout = Duration.ofSeconds(30);

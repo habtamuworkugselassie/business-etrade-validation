@@ -41,6 +41,9 @@ public class EtradeRestClient implements EtradeClient {
 
   static final String REGISTRATION_PATH = "/api/Registration/GetRegistrationInfoByTin/{tin}/{lang}";
 
+  /** One licence, as the portal's checker opens it: status, address, capital. */
+  static final String LICENCE_PATH = "/api/BusinessMain/GetBusinessByLicenseNo";
+
   private final EtradeProperties properties;
   private final ObjectMapper objectMapper;
   private final RestClient restClient;
@@ -95,7 +98,8 @@ public class EtradeRestClient implements EtradeClient {
       return restClient
           .get()
           .uri(REGISTRATION_PATH, tin, properties.getLanguage())
-          .exchange((request, response) -> read(tin, response));
+          .exchange((request, response) -> read(tin, response, EtradeRegistrationResponse.class))
+          .filter(r -> !isBlank(r.tin()));
     } catch (ResourceAccessException e) {
       log.warn("eTrade lookup for TIN {} could not reach the server: {}", tin, e.getMessage());
       throw new EtradeUnavailableException(
@@ -106,12 +110,34 @@ public class EtradeRestClient implements EtradeClient {
     }
   }
 
+  @Override
+  public Optional<EtradeLicenceResponse> findLicence(String tin, String licenceNumber) {
+    try {
+      return restClient
+          .get()
+          .uri(
+              b ->
+                  b.path(LICENCE_PATH)
+                      .queryParam("LicenseNo", "{licence}")
+                      .queryParam("Tin", "{tin}")
+                      .queryParam("Lang", "{lang}")
+                      .build(licenceNumber, tin, properties.getLanguage()))
+          .exchange((request, response) -> read(tin, response, EtradeLicenceResponse.class))
+          .filter(l -> !isBlank(l.licenceNumber()));
+    } catch (ResourceAccessException e) {
+      throw new EtradeUnavailableException(
+          "eTrade (etrade.gov.et) could not be reached. Please try again later.", e);
+    } catch (RestClientException e) {
+      throw new EtradeUnavailableException("eTrade returned an unreadable response", e);
+    }
+  }
+
   /**
    * Reads the body ourselves: eTrade's 204 carries no Content-Type, which RestClient's converters
    * refuse ("no suitable HttpMessageConverter ... application/octet-stream"), and a 417 or 5xx body
    * is plain text worth logging.
    */
-  private Optional<EtradeRegistrationResponse> read(String tin, ClientHttpResponse response)
+  private <T> Optional<T> read(String tin, ClientHttpResponse response, Class<T> type)
       throws IOException {
     HttpStatusCode status = response.getStatusCode();
     byte[] bytes = response.getBody().readAllBytes();
@@ -130,9 +156,9 @@ public class EtradeRestClient implements EtradeClient {
       throw new EtradeUnavailableException(
           "eTrade answered HTTP " + status.value() + " while looking up the TIN");
     }
-    EtradeRegistrationResponse body;
+    T body;
     try {
-      body = objectMapper.readValue(bytes, EtradeRegistrationResponse.class);
+      body = objectMapper.readValue(bytes, type);
     } catch (IOException e) {
       log.warn(
           "eTrade lookup for TIN {} returned non-JSON: {}",
@@ -140,10 +166,7 @@ public class EtradeRestClient implements EtradeClient {
           abbreviate(new String(bytes, StandardCharsets.UTF_8)));
       throw new EtradeUnavailableException("eTrade returned an unreadable response", e);
     }
-    if (body == null || isBlank(body.tin())) {
-      return Optional.empty();
-    }
-    return Optional.of(body);
+    return Optional.ofNullable(body);
   }
 
   private static boolean isBlank(String s) {

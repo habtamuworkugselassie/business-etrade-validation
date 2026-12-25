@@ -3,6 +3,7 @@ package com.housingplatform.etradeservice.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.housingplatform.etradeservice.client.EtradeLicenceResponse;
 import com.housingplatform.etradeservice.client.EtradeRegistrationResponse;
 import com.housingplatform.etradeservice.dto.EtradeBusinessDetails;
 import com.housingplatform.etradeservice.dto.EtradeBusinessDetails.LicenseStatus;
@@ -12,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
@@ -89,6 +91,11 @@ class EtradeBusinessMapperTest {
     assertThat(
             EtradeBusinessMapper.licenseStatus(
                 LocalDate.of(2025, 7, 8), LocalDate.of(2026, 7, 7), today))
+        .as("past its end but maybe in its renewal period: the dates do not settle it")
+        .isEqualTo(LicenseStatus.UNKNOWN);
+    assertThat(
+            EtradeBusinessMapper.licenseStatus(
+                LocalDate.of(2021, 7, 8), LocalDate.of(2022, 7, 7), today))
         .isEqualTo(LicenseStatus.EXPIRED);
     assertThat(
             EtradeBusinessMapper.licenseStatus(
@@ -146,5 +153,71 @@ class EtradeBusinessMapperTest {
     assertThat(d.associates()).isEmpty();
     assertThat(d.businesses()).isEmpty();
     assertThat(d.hasActiveLicense()).isFalse();
+  }
+
+  @Test
+  void givesEachDayInTheEthiopianCalendarToo() throws IOException {
+    // Pairs eTrade itself gives for the same licence, in English and in Amharic.
+    assertThat(EtradeBusinessMapper.ethiopian(LocalDate.of(2026, 7, 7))).isEqualTo("30/10/2018");
+    assertThat(EtradeBusinessMapper.ethiopian(LocalDate.of(2025, 7, 8))).isEqualTo("1/11/2017");
+    assertThat(EtradeBusinessMapper.ethiopian(LocalDate.of(2018, 7, 30))).isEqualTo("23/11/2010");
+    assertThat(EtradeBusinessMapper.ethiopian(LocalDate.of(2026, 1, 15))).isEqualTo("7/5/2018");
+    assertThat(EtradeBusinessMapper.ethiopian(LocalDate.of(2020, 2, 5))).isEqualTo("27/5/2012");
+    // The thirteenth month, and the new year after a leap year.
+    assertThat(EtradeBusinessMapper.ethiopian(LocalDate.of(2023, 9, 11))).isEqualTo("6/13/2015");
+    assertThat(EtradeBusinessMapper.ethiopian(LocalDate.of(2023, 9, 12))).isEqualTo("1/1/2016");
+    assertThat(EtradeBusinessMapper.ethiopian(null)).isNull();
+
+    EtradeBusinessDetails d = mapper.toDetails(fixture(), "x", false);
+    assertThat(d.registrationDateEthiopian()).isEqualTo("22/3/2015");
+    assertThat(d.businesses().get(0).renewedToEthiopian()).isEqualTo("30/10/2019");
+  }
+
+  @Test
+  void eTradesOwnStatusDecidesNotTheDates() {
+    LocalDate today = LocalDate.of(2026, 12, 25);
+    LocalDate from = LocalDate.of(2025, 7, 8);
+    LocalDate to = LocalDate.of(2026, 7, 7);
+    // Renewed to July and still active in December: eTrade says so, the dates would not.
+    assertThat(EtradeBusinessMapper.licenseStatus("CAN_RENEW_WITHOUT_FINE", from, to, today))
+        .isEqualTo(LicenseStatus.ACTIVE);
+    assertThat(EtradeBusinessMapper.licenseStatus("CAN_RENEW_WITH_FINE", from, to, today))
+        .isEqualTo(LicenseStatus.ACTIVE);
+    // Inside its dates, and blocked all the same.
+    assertThat(
+            EtradeBusinessMapper.licenseStatus(
+                "IS_BLOCKED", LocalDate.of(2026, 7, 8), LocalDate.of(2027, 7, 7), today))
+        .isEqualTo(LicenseStatus.EXPIRED);
+    assertThat(EtradeBusinessMapper.licenseStatus("NEEDS_TO_BE_CLOSED", from, to, today))
+        .isEqualTo(LicenseStatus.EXPIRED);
+    // A word that does not settle it leaves the dates to answer.
+    assertThat(EtradeBusinessMapper.licenseStatus("WRONG_RENEWAL_INFO", from, to, today))
+        .isEqualTo(LicenseStatus.UNKNOWN);
+  }
+
+  @Test
+  void aLicenceCarriesWhatEtradeSaysOfItAndTheTraderItsAddress() throws IOException {
+    EtradeLicenceResponse licence =
+        new ObjectMapper()
+            .readValue(
+                new ClassPathResource("etrade/licence-0081723672.json").getInputStream(),
+                EtradeLicenceResponse.class);
+
+    EtradeBusinessDetails d =
+        mapper.toDetails(fixture(), Map.of("YK/AA/14/672/5990336/2016", licence), "x", false);
+
+    EtradeBusinessDetails.LicensedBusiness b = d.businesses().get(0);
+    assertThat(b.licenseStatus()).isEqualTo(LicenseStatus.ACTIVE);
+    assertThat(b.etradeStatus()).isEqualTo("CAN_RENEW_WITHOUT_FINE");
+    assertThat(b.statusDescription()).isEqualTo("Is active");
+    assertThat(b.capital()).isEqualByComparingTo("8016000");
+    assertThat(b.address().region()).isEqualTo("Addis Ababa");
+    assertThat(b.address().woreda()).isEqualTo("Bole");
+    assertThat(b.address().houseNumber()).isEqualTo("100");
+    assertThat(d.address()).isEqualTo(b.address());
+    assertThat(d.hasActiveLicense()).isTrue();
+    // The registration record names the manager without a position or a phone.
+    assertThat(d.associates().get(0).position()).isEqualTo("Manager");
+    assertThat(d.associates().get(0).mobilePhone()).isEqualTo("0900000000");
   }
 }

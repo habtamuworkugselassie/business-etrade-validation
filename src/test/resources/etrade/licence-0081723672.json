@@ -1,0 +1,40 @@
+{
+  "MainGuid": "1e18bf2a-6532-4249-b937-65ffbeb4cb54",
+  "OwnerTIN": "0081723672",
+  "DateRegistered": "1/15/2026",
+  "TradeName": "FIREW WONDE BELAY",
+  "LicenceNumber": "YK/AA/14/672/5990336/2016",
+  "Status": 1,
+  "StatusDescription": "Is active",
+  "Capital": 8016000.0,
+  "AssociateShortInfos": [
+    {
+      "Position": "Manager",
+      "ManagerName": "ፍሬው ወንዴ",
+      "ManagerNameEng": "FIREW WONDE",
+      "Photo": "AAAA",
+      "MobilePhone": "0900000000",
+      "RegularPhone": "0900000000"
+    }
+  ],
+  "AddressInfo": {
+    "Region": "Addis Ababa",
+    "Zone": "Addis Ababa",
+    "Woreda": "Bole",
+    "Kebele": "04",
+    "HouseNo": "100",
+    "MobilePhone": "0900000000",
+    "RegularPhone": "0900000000"
+  },
+  "SubGroups": [
+    {
+      "Code": 72121,
+      "Description": "Special event Organization activities"
+    }
+  ],
+  "RenewedTo": "2026-07-07T00:00:00",
+  "RenewedToDateString": "7/7/2026",
+  "RenewalDate": "1/21/2026",
+  "RenewedFrom": "1/21/2026",
+  "CancellationDate": null
+}

@@ -14,4 +14,15 @@ public interface EtradeClient {
    *     errors
    */
   Optional<EtradeRegistrationResponse> findRegistrationByTin(String tin);
+
+  /**
+   * Fetches one licence of a trader: eTrade's own status of it, its address and its capital.
+   *
+   * @return the licence, or empty when eTrade knows none with that number under that TIN
+   * @throws com.housingplatform.etradeservice.EtradeUnavailableException on transport or upstream
+   *     errors
+   */
+  default Optional<EtradeLicenceResponse> findLicence(String tin, String licenceNumber) {
+    return Optional.empty();
+  }
 }

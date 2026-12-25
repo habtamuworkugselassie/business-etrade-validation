@@ -11,9 +11,12 @@ public class CacheConfig {
 
   public static final String BUSINESSES = "etradeBusinesses";
 
+  /** Each licence of a TIN as eTrade describes it (status, address), kept as long. */
+  public static final String LICENCES = "etradeLicences";
+
   @Bean
   public CacheManager cacheManager(EtradeProperties properties) {
-    CaffeineCacheManager manager = new CaffeineCacheManager(BUSINESSES);
+    CaffeineCacheManager manager = new CaffeineCacheManager(BUSINESSES, LICENCES);
     manager.setCaffeine(
         Caffeine.newBuilder()
             .expireAfterWrite(properties.getCacheTtl())
