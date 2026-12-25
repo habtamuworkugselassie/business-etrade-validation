@@ -2,6 +2,7 @@ package com.housingplatform.etradeservice.api;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -53,6 +54,8 @@ class BusinessApiTest {
   @Test
   void returnsTheMappedRecordAndCachesTheUpstreamCall() throws Exception {
     when(client.findRegistrationByTin("0081723672")).thenReturn(Optional.of(fixture()));
+    when(client.findLicence(any(), any()))
+        .thenThrow(new EtradeUnavailableException("eTrade answered HTTP 500"));
 
     for (String key : new String[] {"key-one", "key-two"}) {
       mvc.perform(get("/api/v1/businesses/0081-723-672").header(ApiKeyFilter.HEADER, key))
@@ -71,6 +74,9 @@ class BusinessApiTest {
                   .value("https://etrade.gov.et/business-license-checker?tin=0081723672"));
     }
     verify(client).findRegistrationByTin("0081723672");
+    // Each licence is asked for too. Here eTrade would not answer for it: the trader is still
+    // returned, and the licence is asked for again on the next call (a failure is not kept).
+    verify(client, times(2)).findLicence("0081723672", "YK/AA/14/672/5990336/2016");
 
     mvc.perform(
             get("/api/v1/businesses/0081723672")

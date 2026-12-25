@@ -132,6 +132,40 @@ class EtradeRestClientTest {
     assertThat(client.findRegistrationByTin("0081723672")).isEmpty();
   }
 
+  @Test
+  void asksForOneLicenceByItsNumberAndTheTin() throws IOException {
+    EtradeRestClient client = client(new EtradeProperties());
+    server
+        .expect(
+            requestTo(
+                "https://etrade.gov.et/api/BusinessMain/GetBusinessByLicenseNo"
+                    + "?LicenseNo=YK%2FAA%2F14%2F672%2F5990336%2F2016&Tin=0081723672&Lang=en"))
+        .andExpect(header("Referer", "https://etrade.gov.et/business-license-checker"))
+        .andRespond(
+            withSuccess(
+                new ClassPathResource("etrade/licence-0081723672.json")
+                    .getContentAsString(StandardCharsets.UTF_8),
+                MediaType.APPLICATION_JSON));
+
+    EtradeLicenceResponse l =
+        client.findLicence("0081723672", "YK/AA/14/672/5990336/2016").orElseThrow();
+
+    assertThat(l.status()).isEqualTo("1");
+    assertThat(l.statusDescription()).isEqualTo("Is active");
+    assertThat(l.address().kebele()).isEqualTo("04");
+    assertThat(l.associates().get(0).position()).isEqualTo("Manager");
+  }
+
+  @Test
+  void aLicenceEtradeDoesNotKnowIsEmpty() {
+    EtradeRestClient client = client(new EtradeProperties());
+    server
+        .expect(method(HttpMethod.GET))
+        .andRespond(withStatus(org.springframework.http.HttpStatus.NO_CONTENT));
+
+    assertThat(client.findLicence("0081723672", "NO/SUCH/1")).isEmpty();
+  }
+
   private static String fixture() throws IOException {
     return new ClassPathResource("etrade/registration-0081723672.json")
         .getContentAsString(StandardCharsets.UTF_8);
