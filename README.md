@@ -71,10 +71,23 @@ text `Data not available` for a date; it is kept in the matching `*Raw` field).
 
 ### TLS: etrade.gov.et sends an incomplete chain
 
-The portal omits its *GlobalSign GCC R3 EV TLS CA 2025* intermediate, so a stock JDK cannot build
-the chain. The intermediate is bundled at `src/main/resources/etrade/globalsign-gcc-r3-ev-tls-ca-2025.pem`
-(from the leaf's AIA URL, valid until 2027-07-16) and trusted **for this client only**; hostname and
-validity checks still apply. `EtradeTrustMaterialTest` fails when the bundled CA expires.
+The portal sends only its own certificate, not the intermediate that signed it, so a stock JDK
+cannot build the chain. The intermediates it has used are bundled in
+`src/main/resources/etrade/trusted-intermediates.pem` and trusted **for this client only**; hostname
+and validity checks still apply:
+
+| Intermediate | Used by the portal | Valid until |
+| --- | --- | --- |
+| GlobalSign GCC R3 EV TLS CA 2025 | until 2026-12-02 | 2027-07-16 |
+| GlobalSign GCC R46 EV TLS CA 2025 | from 2026-12-02 | 2029-06-23 |
+
+**When every lookup fails with `PKIX path building failed`**, the portal has renewed under another
+intermediate. Read its address from the portal's certificate
+(`openssl s_client -connect etrade.gov.et:443 -servername etrade.gov.et </dev/null | openssl x509 -noout -text | grep "CA Issuers"`),
+download it, convert it to PEM, check it with `openssl verify`, and append it to the file. A running
+deployment can be fixed without a new image by mounting a file and naming it in
+`ETRADE_INTERMEDIATE_CERTIFICATE` (for example `file:/etc/etrade/trusted-intermediates.pem`).
+`EtradeTrustMaterialTest` fails when the newest bundled intermediate expires.
 
 ## Run
 

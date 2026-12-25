@@ -54,11 +54,11 @@ public class EtradeProperties {
   /**
    * etrade.gov.et serves its leaf certificate without the GlobalSign intermediate, so a stock JDK
    * trust store cannot validate the chain. When true, the bundled intermediate (see {@code
-   * classpath:etrade/globalsign-gcc-r3-ev-tls-ca-2025.pem}) is added to the trusted certificates
+   * classpath:etrade/trusted-intermediates.pem}) is added to the trusted certificates
    * for this client only. Set false if the server starts sending a complete chain.
    */
   private boolean trustBundledIntermediate = true;
 
   /** Classpath or file location of extra PEM certificates to trust (one or more in one file). */
-  private String intermediateCertificate = "classpath:etrade/globalsign-gcc-r3-ev-tls-ca-2025.pem";
+  private String intermediateCertificate = "classpath:etrade/trusted-intermediates.pem";
 }
